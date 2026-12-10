@@ -7,6 +7,7 @@ use PDF::Class;
 use PDF::XObject::Form;
 use PDF::XObject::Image;
 use Cairo:ver(v0.2.1+);
+use PDF::Content;
 use PDF::Content::Canvas;
 use PDF::Content::FontObj;
 use PDF::Content::Ops :OpCode, :TextMode;
@@ -38,7 +39,7 @@ has UInt $.nesting = 0;
 
 submethod TWEAK(
     Bool :$trace,
-    :$gfx = $!canvas.gfx(:$trace),
+    PDF::Content :$gfx = $!canvas.gfx(:$trace),
     Bool :$feed = True,
     Bool :$transparent = False,
 ) {
@@ -381,7 +382,7 @@ method !text-path($byte-str) {
         $y += $pdf-glyph.ay * $size;
     }
 
-    unless $*gfx.TextRender == InvisableText {
+    unless $*gfx.TextRender == InvisibleText {
         with %!current-font<size> -> $fs {
             # do a simple adjustment to match requested to
             # actual glyph sizes
@@ -507,7 +508,7 @@ method !render-image(PDF::XObject::Image $xobject) {
                 CATCH {
                     when X::NYI {
                         # draw stub placeholder rectangle
-                        warn "stubbing image: {$xobject.raku}";
+                        note "stubbing image: {$xobject.raku}";
                         $surface .= create(Cairo::FORMAT_ARGB32, $xobject.width, $xobject.height);
                         my Cairo::Context $ctx .= new: $surface;
                         $ctx.new_path;
@@ -517,7 +518,6 @@ method !render-image(PDF::XObject::Image $xobject) {
                         $ctx.rgba(.3,.3,.3, .5);
                         $ctx.line_width = 2;
                         $ctx.stroke;
-                        $surface;
                     }
                 }
 
